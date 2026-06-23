@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Spesa" />
+<meta name="theme-color" content="#f1ede4" />
+<title>Lista della spesa</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #f1ede4;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    color: #2e2a25;
+  }
+  input { font-size: 16px; font-family: inherit; }
+  button { font-family: inherit; }
+
+  .shell {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 64px 24px 120px;
+  }
+  .col { width: 100%; max-width: 600px; }
+
+  .eyebrow { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: #c39a52; font-weight: 600; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 10px 0 0; }
+  h1 { font-size: 40px; line-height: 1.05; letter-spacing: -0.025em; font-weight: 600; color: #2e2a25; margin: 0; }
+  .print-btn { display: flex; align-items: center; gap: 7px; border: 1px solid #e6e0d5; background: #fff; color: #6f685e; font-size: 14px; padding: 9px 15px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+  .print-btn:hover { border-color: #5b8c5a; color: #2e2a25; }
+
+  .meta { display: flex; align-items: baseline; justify-content: space-between; margin-top: 18px; }
+  .date { font-size: 14px; color: #9a9389; }
+  .count { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13px; color: #6f685e; }
+  .count b { color: #5b8c5a; font-weight: 600; }
+  .track { height: 6px; border-radius: 99px; background: #e4ddce; margin-top: 12px; overflow: hidden; }
+  .bar { height: 100%; border-radius: 99px; background: #5b8c5a; width: 0%; transition: width .35s cubic-bezier(.2,.8,.2,1); }
+
+  .addwrap { position: relative; margin-top: 34px; }
+  .addbar { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #e6e0d5; border-radius: 16px; padding: 8px 8px 8px 18px; box-shadow: 0 4px 18px rgba(70,60,40,0.05); }
+  .addbar input { flex: 1; border: none; outline: none; background: transparent; font-size: 17px; color: #2e2a25; padding: 8px 0; }
+  .chev { width: 32px; height: 32px; flex: none; border: none; background: transparent; border-radius: 8px; cursor: pointer; color: #9a9389; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+  .chev:hover { background: #f4f1ea; color: #2e2a25; }
+  .stepper { display: flex; align-items: center; gap: 2px; background: #f4f1ea; border-radius: 10px; padding: 4px; }
+  .stepper button { width: 28px; height: 28px; border: none; background: transparent; border-radius: 7px; cursor: pointer; font-size: 18px; color: #9a9389; line-height: 1; }
+  .stepper button:hover { background: #e6e0d5; color: #2e2a25; }
+  .stepper .v { min-width: 22px; text-align: center; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 15px; color: #2e2a25; font-weight: 600; }
+  .add { width: 44px; height: 44px; flex: none; border: none; border-radius: 12px; background: #5b8c5a; color: #fff; cursor: pointer; font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+  .add:hover { background: #4a7549; }
+
+  .drop { position: absolute; left: 0; right: 0; top: calc(100% + 8px); background: #fff; border: 1px solid #e6e0d5; border-radius: 14px; box-shadow: 0 14px 38px rgba(70,60,40,0.16); padding: 6px; max-height: 304px; overflow-y: auto; z-index: 30; -webkit-overflow-scrolling: touch; }
+  .drop.hidden { display: none; }
+  .opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; border: none; background: transparent; font-size: 15px; color: #2e2a25; padding: 11px 12px; border-radius: 9px; cursor: pointer; }
+  .opt:hover { background: #f4f1ea; }
+  .opt .name { flex: 1; }
+  .opt .plus { color: #c39a52; font-size: 18px; line-height: 1; }
+  .tag { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #c39a52; background: #faf3e6; border-radius: 5px; padding: 3px 6px; }
+  .create { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: none; background: transparent; font-size: 15px; color: #4a7549; font-weight: 600; padding: 11px 12px; border-radius: 9px; cursor: pointer; }
+  .create:hover { background: #eef4ed; }
+  .create .ico { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px; background: #5b8c5a; color: #fff; font-size: 15px; line-height: 1; }
+  .empty-drop { padding: 14px 12px; font-size: 14px; color: #b4ac9e; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .chip { border: 1px solid #e6e0d5; background: #faf8f3; color: #6f685e; font-size: 13.5px; padding: 7px 13px; border-radius: 99px; cursor: pointer; }
+  .chip:hover { border-color: #5b8c5a; color: #2e2a25; background: #fff; }
+
+  .sec { display: flex; align-items: baseline; justify-content: space-between; margin: 40px 0 4px; }
+  .sec .lbl { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #b4ac9e; }
+  .sec .lbl span { font-family: ui-monospace, 'SF Mono', Menlo, monospace; }
+  .sec .n { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13px; color: #b4ac9e; }
+  .clear { border: none; background: transparent; font-size: 13px; color: #b4ac9e; cursor: pointer; padding: 0; }
+  .clear:hover { color: #c0584a; }
+
+  .row { display: flex; align-items: center; gap: 14px; padding: 13px 4px; border-bottom: 1px solid #eae4d8; }
+  .check { width: 24px; height: 24px; flex: none; border: 2px solid #cfc8bb; border-radius: 999px; background: transparent; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; line-height: 1; }
+  .check:hover { border-color: #5b8c5a; }
+  .check.on { border-color: #5b8c5a; background: #5b8c5a; }
+  .row .nm { flex: 1; font-size: 17px; color: #2e2a25; }
+  .row.done .nm { color: #b4ac9e; text-decoration: line-through; }
+  .rstep { display: flex; align-items: center; gap: 2px; }
+  .rstep button { width: 26px; height: 26px; border: none; background: transparent; border-radius: 7px; cursor: pointer; font-size: 16px; color: #b4ac9e; line-height: 1; }
+  .rstep button:hover { background: #efe9df; color: #2e2a25; }
+  .rstep .v { min-width: 22px; text-align: center; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 14px; color: #6f685e; font-weight: 600; }
+  .row.done .qty { min-width: 22px; text-align: center; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 14px; color: #cfc8bb; font-weight: 600; }
+  .del { width: 26px; height: 26px; flex: none; border: none; background: transparent; cursor: pointer; font-size: 17px; color: #d2ccbf; line-height: 1; }
+  .del:hover { color: #c0584a; }
+  .placeholder { padding: 28px 4px; font-size: 15px; color: #b4ac9e; }
+
+  @media print {
+    body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    [data-noprint] { display: none !important; }
+  }
+  @media (max-width: 640px) {
+    .shell { padding: calc(28px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+    h1 { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="col">
+    <div class="eyebrow">Lista della spesa</div>
+    <div class="head">
+      <h1>La mia spesa</h1>
+      <button class="print-btn" data-noprint="1" id="printBtn"><span style="font-size:15px;">&#9113;</span> Stampa</button>
+    </div>
+
+    <div class="meta">
+      <div class="date" id="date"></div>
+      <div class="count"><b id="doneCount">0</b> / <span id="total">0</span> presi</div>
+    </div>
+    <div class="track"><div class="bar" id="bar"></div></div>
+
+    <div class="addwrap" id="addwrap" data-noprint="1">
+      <div class="addbar">
+        <input id="input" placeholder="Cerca o crea un prodotto…" autocomplete="off" autocorrect="off" autocapitalize="words" />
+        <button class="chev" id="chev" title="Scegli dalla lista">&#9660;</button>
+        <div class="stepper">
+          <button id="qtyDec">&minus;</button>
+          <div class="v" id="qty">1</div>
+          <button id="qtyInc">+</button>
+        </div>
+        <button class="add" id="addBtn">+</button>
+      </div>
+      <div class="drop hidden" id="drop"></div>
+    </div>
+
+    <div class="chips" id="chips" data-noprint="1"></div>
+
+    <div class="sec">
+      <div class="lbl">Da prendere</div>
+      <div class="n" id="activeCount">0</div>
+    </div>
+    <div id="activeList"></div>
+
+    <div id="doneWrap" style="margin-top:38px; display:none;">
+      <div class="sec" style="margin-top:0;">
+        <div class="lbl">Presi <span id="doneCount2">0</span></div>
+        <button class="clear" data-noprint="1" id="clearDone">Svuota</button>
+      </div>
+      <div id="doneList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var BASE = [
+    'Acqua','Aceto','Aglio','Arance','Banane','Basilico','Biscotti',
+    'Burro','Caff\u00e8','Carote','Cetrioli','Cioccolato','Cipolle','Detersivo',
+    'Farina','Fagioli','Formaggio','Insalata','Latte','Limoni','Marmellata',
+    'Mele','Mozzarella','Olio d\u2019oliva','Pane','Pasta','Patate','Peperoni',
+    'Pesce','Pollo','Pomodori','Prosciutto','Riso','Sale','Spezie','T\u00e8',
+    'Tonno','Uova','Yogurt','Zucchero','Zucchine','Carta igienica','Tovaglioli'
+  ];
+
+  var KEY_CUSTOM = 'spesa_custom_v1';
+  var KEY_ITEMS = 'spesa_items_v1';
+
+  function load(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+  var state = {
+    input: '',
+    qty: 1,
+    open: false,
+    custom: load(KEY_CUSTOM, []),
+    items: load(KEY_ITEMS, [])
+  };
+
+  // elements
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $('input'), qtyEl = $('qty'), drop = $('drop'), chips = $('chips');
+  var activeList = $('activeList'), doneList = $('doneList'), doneWrap = $('doneWrap');
+
+  function persist() { save(KEY_ITEMS, state.items); }
+
+  function addItem(name, qty) {
+    name = (name || '').trim();
+    if (!name) return;
+    var lower = name.toLowerCase();
+    var isNew = !BASE.some(function (n) { return n.toLowerCase() === lower; });
+    if (isNew && !state.custom.some(function (n) { return n.toLowerCase() === lower; })) {
+      state.custom = state.custom.concat([name]);
+      save(KEY_CUSTOM, state.custom);
+    }
+    var id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    state.items = [{ id: id, name: name, qty: qty || 1, checked: false }].concat(state.items);
+    state.input = ''; state.qty = 1; state.open = false;
+    input.value = '';
+    persist();
+    render();
+  }
+  function toggle(id) {
+    state.items = state.items.map(function (it) { return it.id === id ? Object.assign({}, it, { checked: !it.checked }) : it; });
+    persist(); render();
+  }
+  function remove(id) {
+    state.items = state.items.filter(function (it) { return it.id !== id; });
+    persist(); render();
+  }
+  function setQty(id, d) {
+    state.items = state.items.map(function (it) { return it.id === id ? Object.assign({}, it, { qty: Math.max(1, it.qty + d) }) : it; });
+    persist(); render();
+  }
+  function clearDone() {
+    state.items = state.items.filter(function (it) { return !it.checked; });
+    persist(); render();
+  }
+
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+
+  function renderRow(it, done) {
+    var row = el('div', 'row' + (done ? ' done' : ''));
+    var check = el('button', 'check' + (done ? ' on' : ''));
+    if (done) check.innerHTML = '&#10003;';
+    check.setAttribute('data-noprint', '1');
+    check.onclick = function () { toggle(it.id); };
+    row.appendChild(check);
+
+    var nm = el('div', 'nm', it.name);
+    row.appendChild(nm);
+
+    if (done) {
+      var q = el('div', 'qty', String(it.qty));
+      row.appendChild(q);
+    } else {
+      var st = el('div', 'rstep');
+      st.setAttribute('data-noprint', '1');
+      var dec = el('button', null, '\u2212'); dec.onclick = function () { setQty(it.id, -1); };
+      var v = el('div', 'v', String(it.qty));
+      var inc = el('button', null, '+'); inc.onclick = function () { setQty(it.id, 1); };
+      st.appendChild(dec); st.appendChild(v); st.appendChild(inc);
+      row.appendChild(st);
+    }
+
+    var del = el('button', 'del', '\u00d7');
+    del.setAttribute('data-noprint', '1');
+    del.onclick = function () { remove(it.id); };
+    row.appendChild(del);
+    return row;
+  }
+
+  function buildCatalog() {
+    var all = BASE.concat(state.custom);
+    all.sort(function (a, b) { return a.localeCompare(b, 'it'); });
+    return all;
+  }
+
+  function renderDrop() {
+    drop.innerHTML = '';
+    if (!state.open) { drop.classList.add('hidden'); return; }
+    drop.classList.remove('hidden');
+
+    var present = {};
+    state.items.forEach(function (i) { present[i.name.toLowerCase()] = true; });
+    var customSet = {};
+    state.custom.forEach(function (n) { customSet[n.toLowerCase()] = true; });
+
+    var q = state.input.trim().toLowerCase();
+    var catalog = buildCatalog();
+    var available = catalog.filter(function (n) { return !present[n.toLowerCase()]; });
+    var filtered = available.filter(function (n) { return !q || n.toLowerCase().indexOf(q) !== -1; });
+
+    var exactExists = catalog.some(function (n) { return n.toLowerCase() === q; }) || present[q];
+    if (q.length > 0 && !exactExists) {
+      var c = el('button', 'create');
+      var ico = el('span', 'ico', '+');
+      c.appendChild(ico);
+      c.appendChild(document.createTextNode('Crea \u00ab' + state.input.trim() + '\u00bb'));
+      c.onclick = function () { addItem(state.input, state.qty); };
+      drop.appendChild(c);
+    }
+
+    filtered.forEach(function (name) {
+      var b = el('button', 'opt');
+      var nm = el('span', 'name', name);
+      b.appendChild(nm);
+      if (customSet[name.toLowerCase()]) b.appendChild(el('span', 'tag', 'salvato'));
+      b.appendChild(el('span', 'plus', '+'));
+      b.onclick = function () { addItem(name, state.qty); };
+      drop.appendChild(b);
+    });
+
+    if (filtered.length === 0 && (q.length === 0 || exactExists)) {
+      drop.appendChild(el('div', 'empty-drop', 'Nessun prodotto. Scrivi per crearne uno.'));
+    }
+  }
+
+  function renderChips() {
+    chips.innerHTML = '';
+    var present = {};
+    state.items.forEach(function (i) { present[i.name.toLowerCase()] = true; });
+    var available = buildCatalog().filter(function (n) { return !present[n.toLowerCase()]; });
+    available.slice(0, 12).forEach(function (name) {
+      var b = el('button', 'chip', '+ ' + name);
+      b.onclick = function () { addItem(name, 1); };
+      chips.appendChild(b);
+    });
+    chips.style.display = available.length ? 'flex' : 'none';
+  }
+
+  function render() {
+    var d = new Date();
+    var ds = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('date').textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
+
+    var active = state.items.filter(function (i) { return !i.checked; });
+    var done = state.items.filter(function (i) { return i.checked; });
+    var total = state.items.length;
+    var pct = total ? Math.round((done.length / total) * 100) : 0;
+
+    $('doneCount').textContent = done.length;
+    $('total').textContent = total;
+    $('bar').style.width = pct + '%';
+    $('activeCount').textContent = active.length;
+
+    qtyEl.textContent = state.qty;
+
+    activeList.innerHTML = '';
+    if (active.length) {
+      active.forEach(function (it) { activeList.appendChild(renderRow(it, false)); });
+    } else {
+      activeList.appendChild(el('div', 'placeholder', 'Niente da prendere. Aggiungi qualcosa qui sopra.'));
+    }
+
+    if (done.length) {
+      doneWrap.style.display = '';
+      $('doneCount2').textContent = done.length;
+      doneList.innerHTML = '';
+      done.forEach(function (it) { doneList.appendChild(renderRow(it, true)); });
+    } else {
+      doneWrap.style.display = 'none';
+    }
+
+    renderChips();
+    renderDrop();
+  }
+
+  // events
+  input.addEventListener('input', function (e) { state.input = e.target.value; state.open = true; renderDrop(); });
+  input.addEventListener('focus', function () { state.open = true; renderDrop(); });
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') addItem(state.input, state.qty); });
+  $('chev').addEventListener('click', function () { state.open = !state.open; renderDrop(); });
+  $('addBtn').addEventListener('click', function () { addItem(state.input, state.qty); });
+  $('qtyInc').addEventListener('click', function () { state.qty += 1; qtyEl.textContent = state.qty; });
+  $('qtyDec').addEventListener('click', function () { state.qty = Math.max(1, state.qty - 1); qtyEl.textContent = state.qty; });
+  $('clearDone').addEventListener('click', clearDone);
+  $('printBtn').addEventListener('click', function () { window.print(); });
+  document.addEventListener('mousedown', function (e) {
+    if (state.open && !$('addwrap').contains(e.target)) { state.open = false; renderDrop(); }
+  });
+  document.addEventListener('touchstart', function (e) {
+    if (state.open && !$('addwrap').contains(e.target)) { state.open = false; renderDrop(); }
+  }, { passive: true });
+
+  render();
+})();
+</script>
+</body>
+</html>
